@@ -5,7 +5,7 @@ Extracts text from PDFs and generates AI-powered summaries and key points.
 
 import streamlit as st
 import fitz  # PyMuPDF
-import google.generativeai as genai
+from google import genai
 import hashlib
 from typing import Optional, Tuple
 
@@ -48,7 +48,7 @@ for _key, _default in {
 MAX_PAGES   = 20
 MAX_FILE_MB = 5
 MAX_CHARS   = 15000    # characters sent to Gemini per request
-MODEL_NAME  = "gemini-1.5-flash"   # replaces deprecated gemini-pro
+MODEL_NAME  = "gemini-2.0-flash"   # replaces deprecated gemini-pro
 
 
 # ── PDF extraction ─────────────────────────────────────────────────────────────
@@ -120,9 +120,8 @@ def extract_text_from_pdf(
 def _call_gemini(prompt: str, api_key: str) -> Tuple[Optional[str], Optional[str]]:
     """Low-level Gemini call. Returns (response_text, error_message)."""
     try:
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel(MODEL_NAME)
-        response = model.generate_content(prompt)
+        client = genai.Client(api_key=api_key)
+response = client.models.generate_content(model=MODEL_NAME, contents=prompt)
 
         # Safely extract text — response.text raises ValueError if blocked
         try:
