@@ -4,9 +4,6 @@ A Streamlit web application that converts complex PDF documents into clear, conc
 
 Live Demo: https://ai-document-simplifier.streamlit.app
 
-🚀 **Live on Agensi:** https://www.agensi.io/skills/ai-document-simplifier
-
-Turn any complex legal, medical, or official document into simple, plain language.
 ---
 
 ## Overview
@@ -21,6 +18,14 @@ Reading dense technical papers, reports, or lengthy PDFs is time-consuming. **AI
 - **Multiple UI Themes:** Includes clean, customizable styling options such as the glassmorphism theme (`ui_option1_glass.py`).
 - **Centralized Configuration:** Handles app settings and API keys securely through `config.py` and `.streamlit/secrets.toml`.
 - **Testing Suite:** Includes automated tests in `test_app.py` to validate core functionality.
+
+## 🤖 Also Available as Agensi Skill
+
+This project is also live as an AI Agent Skill on Agensi marketplace.
+
+**Try the Skill:** https://www.agensi.io/skills/ai-document-simplifier
+
+Agents can use it to automatically simplify any PDF without opening the web app.
 
 ## Tech Stack
 
