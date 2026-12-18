@@ -6,6 +6,9 @@ Run this to verify all core functionality works
 import sys
 import io
 from pathlib import Path
+from ui_option1_glass import extract_text_from_pdf, get_summary, get_key_points
+import types
+from unittest import mock
 
 def test_imports():
     """Test that all required libraries are installed"""
@@ -26,10 +29,10 @@ def test_imports():
         return False
     
     try:
-        import google.generativeai as genai
-        print("  ✅ google-generativeai imported successfully")
+        from google import genai
+        print("  ✅ google-genai imported successfully")
     except ImportError as e:
-        print(f"  ❌ google-generativeai import failed: {e}")
+        print(f"  ❌ google-genai import failed: {e}")
         return False
     
     try:
@@ -161,7 +164,7 @@ def test_requirements_file():
     with open(req_path, 'r') as f:
         requirements = f.read()
     
-    required_packages = ['streamlit', 'PyMuPDF', 'google-generativeai']
+    required_packages = ['streamlit', 'PyMuPDF', 'google-genai']
     
     for package in required_packages:
         if package in requirements:
@@ -206,6 +209,63 @@ def test_error_messages():
             print(f"  ⚠️  '{scenario}' scenario not explicitly handled")
     
     return True
+
+def test_extract_text_encrypted_pdf():
+    """Test that encrypted PDFs are handled with a clear error message."""
+    print("\n🧪 Testing encrypted PDF handling...")
+    class DummyFile:
+        def __init__(self, data: bytes):
+            self._io = io.BytesIO(data)
+            self.size = len(data)
+        def read(self):
+            return self._io.read()
+        def seek(self, pos, whence=0):
+            self._io.seek(pos, whence)
+    dummy_pdf = DummyFile(b"%PDF-1.4 encrypted content")
+    with mock.patch('fitz.open', side_effect=Exception("encrypted PDF")):
+        text, error, pages = extract_text_from_pdf(dummy_pdf)
+        assert text is None
+        assert error == "PDF appears to be encrypted. Please provide an unencrypted PDF."
+        assert pages == 0
+
+def test_get_summary_empty_response():
+    """Test that an empty Gemini summary response yields a user‑friendly error."""
+    dummy_text = "Sample extracted text"
+    dummy_api_key = "test-key"
+    mock_models = types.SimpleNamespace()
+    mock_models.generate_content = mock.Mock(return_value=types.SimpleNamespace(text=None))
+    mock_client = types.SimpleNamespace(models=mock_models)
+    with mock.patch('ui_option1_glass.genai.Client', return_value=mock_client):
+        summary, error = get_summary(dummy_text, dummy_api_key)
+        assert summary is None
+        assert error == "Gemini returned an empty response."
+
+def test_key_point_label_normalization():
+    """Presentation cleanup removes repeated labels without changing point text."""
+    from app import normalize_key_points
+
+    source = "- **Point:** First idea\n- Point: Second idea\n- **Point**: Third idea\n1. __Point:__ Fourth idea"
+    assert normalize_key_points(source) == [
+        "First idea",
+        "Second idea",
+        "Third idea",
+        "Fourth idea",
+    ]
+
+
+def test_get_key_points_empty_response():
+    """Test that an empty Gemini response for key points yields a user‑friendly error."""
+    dummy_text = "Sample extracted text"
+    dummy_api_key = "test-key"
+    mock_models = types.SimpleNamespace()
+    mock_models.generate_content = mock.Mock(return_value=types.SimpleNamespace(text=None))
+    mock_client = types.SimpleNamespace(models=mock_models)
+    with mock.patch('ui_option1_glass.genai.Client', return_value=mock_client):
+        points, error = get_key_points(dummy_text, dummy_api_key)
+        assert points is None
+        assert error == "Gemini returned an empty response."
+
+
 
 
 def run_all_tests():

@@ -5,10 +5,15 @@ Beautiful gradient design with glassmorphism effects
 
 import streamlit as st
 import fitz  # PyMuPDF
-import google.generativeai as genai
+from google import genai
 from typing import Optional, Tuple
 import hashlib
 import os
+
+# Shared limits
+from config import MAX_FILE_MB, MAX_PAGES
+
+
 
 # Page configuration
 st.set_page_config(
@@ -27,9 +32,17 @@ if 'extracted_text' not in st.session_state:
     st.session_state.extracted_text = None
 if 'processed_file_hash' not in st.session_state:
     st.session_state.processed_file_hash = None
+# Load Gemini API key securely with fallback
 if 'api_key' not in st.session_state:
-    st.session_state.api_key = os.getenv('GEMINI_API_KEY', '')
+    try:
+        # Attempt to read from Streamlit secrets (requires a running Streamlit context)
+        api_key_val = st.secrets.get("GEMINI_API_KEY")
+    except Exception:
+        # Fallback to environment variable when secrets are unavailable (e.g., during tests)
+        api_key_val = os.getenv("GEMINI_API_KEY")
+    st.session_state.api_key = api_key_val if api_key_val else ""
 
+# Missing-key guidance is rendered by main() so this module can also be imported safely.
 # Modern Glass Morphism CSS with Gradient Background
 st.markdown("""
     <style>
@@ -286,7 +299,7 @@ st.markdown("""
 # [Rest of the Python code remains the same - only UI styling changed]
 # Include all the functions from the previous version here...
 
-def extract_text_from_pdf(pdf_file, max_pages: int = 10) -> Tuple[Optional[str], Optional[str], Optional[int]]:
+def extract_text_from_pdf(pdf_file, max_pages: int = MAX_PAGES) -> Tuple[Optional[str], Optional[str], Optional[int]]:
     """Extract text from PDF"""
     pdf_document = None
     try:
@@ -309,7 +322,7 @@ def extract_text_from_pdf(pdf_file, max_pages: int = 10) -> Tuple[Optional[str],
                 st.warning(f"⚠️ Could not read page {page_num + 1}")
                 continue
         
-        pdf_document.close()
+        
         
         if not text.strip():
             return None, "PDF appears empty or contains only images.", total_pages
@@ -319,9 +332,12 @@ def extract_text_from_pdf(pdf_file, max_pages: int = 10) -> Tuple[Optional[str],
         return text, None, total_pages
         
     except Exception as e:
+        error_msg = str(e).lower()
+        if "encrypted" in error_msg:
+            return None, "PDF appears to be encrypted. Please provide an unencrypted PDF.", 0
         return None, f"Error reading PDF: {str(e)}", 0
     finally:
-        if pdf_document:
+        if pdf_document is not None:
             try:
                 pdf_document.close()
             except:
@@ -331,15 +347,17 @@ def extract_text_from_pdf(pdf_file, max_pages: int = 10) -> Tuple[Optional[str],
 def get_summary(text: str, api_key: str) -> Tuple[Optional[str], Optional[str]]:
     """Generate summary using Gemini AI"""
     try:
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        client = genai.Client(api_key=api_key)
         prompt = f"Please provide a 3-sentence summary in simple English:\n\n{text[:15000]}"
-        response = model.generate_content(prompt)
-        return response.text if response and response.text else None, None if response and response.text else "Empty response"
+        response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        if response and getattr(response, 'text', None):
+            return response.text, None
+        return None, "Gemini returned an empty response."
     except Exception as e:
-        if "api key" in str(e).lower():
+        error = str(e).lower()
+        if "api key" in error or "authentication" in error:
             return None, "Invalid API key"
-        elif "quota" in str(e).lower():
+        if "quota" in error or "rate limit" in error:
             return None, "API quota exceeded"
         return None, f"Error: {str(e)}"
 
@@ -347,15 +365,17 @@ def get_summary(text: str, api_key: str) -> Tuple[Optional[str], Optional[str]]:
 def get_key_points(text: str, api_key: str) -> Tuple[Optional[str], Optional[str]]:
     """Generate key points using Gemini AI"""
     try:
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        client = genai.Client(api_key=api_key)
         prompt = f"Provide exactly 5 key points as bolded bullets (**text**):\n\n{text[:15000]}"
-        response = model.generate_content(prompt)
-        return response.text if response and response.text else None, None if response and response.text else "Empty response"
+        response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        if response and getattr(response, 'text', None):
+            return response.text, None
+        return None, "Gemini returned an empty response."
     except Exception as e:
-        if "api key" in str(e).lower():
+        error = str(e).lower()
+        if "api key" in error or "authentication" in error:
             return None, "Invalid API key"
-        elif "quota" in str(e).lower():
+        if "quota" in error or "rate limit" in error:
             return None, "API quota exceeded"
         return None, f"Error: {str(e)}"
 
@@ -379,23 +399,13 @@ def main():
     with st.sidebar:
         st.markdown("### ⚙️ Configuration")
         
-        env_api_key = os.getenv('GEMINI_API_KEY', '')
-        if env_api_key:
-            st.success("✅ API Key loaded from environment")
-            api_key = env_api_key
-        else:
-            api_key = st.text_input(
-                "Gemini API Key",
-                value=st.session_state.api_key,
-                type="password",
-                placeholder="Enter your API key...",
-                help="Get your key from https://makersuite.google.com/app/apikey"
-            )
-            st.session_state.api_key = api_key
+        # API key is loaded securely from Streamlit secrets or environment at startup.
+        # Use the loaded key from session state.
+        api_key = st.session_state.api_key
         
         st.markdown("---")
         st.markdown("### 📊 Processing Limits")
-        st.info("• Max pages: 10\n• Max text: ~1MB\n• Format: Text PDFs only")
+        st.info(f"• Max pages: {MAX_PAGES}\n• Max text: ~{MAX_FILE_MB}MB\n• Format: Text PDFs only")
         
         st.markdown("---")
         if st.button("🗑️ Clear Cache"):
@@ -414,6 +424,10 @@ def main():
             type=['pdf'],
             label_visibility="collapsed"
         )
+        if uploaded_file:
+            if uploaded_file.size > MAX_FILE_MB * 1024 * 1024:
+                st.error(f"❌ File exceeds maximum size of {MAX_FILE_MB} MB.")
+                uploaded_file = None
         
         if uploaded_file:
             st.success(f"✅ {uploaded_file.name}")
@@ -426,7 +440,7 @@ def main():
         if not uploaded_file:
             st.warning("⚠️ Upload a PDF first")
         elif not api_key:
-            st.warning("⚠️ Enter API key in sidebar")
+            st.warning("⚠️ Gemini API key is not configured.")
     
     # Processing
     if process_button:
