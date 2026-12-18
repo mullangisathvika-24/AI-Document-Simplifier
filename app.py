@@ -429,6 +429,13 @@ div[data-testid="stSuccess"] *,
     background-color: white !important;
     color: black !important;
 }
+div[data-testid="stAlert"] {
+    background-color: #e8f5e9 !important;
+    color: #1b5e20 !important;
+}
+div[data-testid="stAlert"] p {
+    color: #1b5e20 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
