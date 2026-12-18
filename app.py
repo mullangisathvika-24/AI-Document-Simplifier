@@ -425,6 +425,10 @@ div[data-testid="stSuccess"] *,
 @media(prefers-reduced-motion:reduce) {
     * {transition:none !important;}
 }
+.stTextArea textarea {
+    background-color: white !important;
+    color: black !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
