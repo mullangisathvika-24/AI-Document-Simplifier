@@ -4,6 +4,9 @@ A Streamlit web application that converts complex PDF documents into clear, conc
 
 Live Demo: https://ai-document-simplifier.streamlit.app
 
+🚀 **Live on Agensi:** https://www.agensi.io/skills/ai-document-simplifier
+
+Turn any complex legal, medical, or official document into simple, plain language.
 ---
 
 ## Overview
