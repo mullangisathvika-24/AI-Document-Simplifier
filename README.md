@@ -1,49 +1,51 @@
-🤖 AI Document Simplifier
-📌 Overview
+# AI Document Simplifier
 
-AI Document Simplifier is a Streamlit-based application that simplifies complex PDF
-documents by generating concise summaries and key points using AI.
+A Streamlit web application that converts complex PDF documents into clear, concise summaries and key points using **PyMuPDF** and the **Google Gemini API**. Designed with session state management, smart caching, and customizable UI themes for a fast, seamless experience.
 
-🚀 Features
+Live Demo: https://ai-document-simplifier.streamlit.app
 
-Upload and process PDF documents
-Extracts text using PyMuPDF
-Generates simplified summaries using AI (Gemini API)
-Highlights key points for quick understanding
-Interactive and user-friendly interface using Streamlit
+---
 
-⚙️ Tech Stack
+## Overview
 
-Python
-Streamlit
-PyMuPDF
-Google Gemini API
+Reading dense technical papers, reports, or lengthy PDFs is time-consuming. **AI Document Simplifier** extracts raw text directly in the browser and processes it through Google Gemini to produce structured, easy-to-read summaries and essential takeaways in seconds.
 
-🧠 How It Works
+## Features
 
-User uploads a PDF document
-Text is extracted using PyMuPDF
-AI processes the content
-System generates:
-Summary
-Key points
+- **PDF Extraction:** Upload PDF documents and extract text reliably using PyMuPDF (`fitz`).
+- **AI Summarization:** Generates simplified summaries and highlights key points via the Google Gemini API.
+- **Session State & Smart Caching:** Preserves state across interactions and caches outputs to minimize redundant API calls.
+- **Multiple UI Themes:** Includes clean, customizable styling options such as the glassmorphism theme (`ui_option1_glass.py`).
+- **Centralized Configuration:** Handles app settings and API keys securely through `config.py` and `.streamlit/secrets.toml`.
+- **Testing Suite:** Includes automated tests in `test_app.py` to validate core functionality.
 
-👥 Team
+## Tech Stack
 
-Developed as part of a 2-member team for a project expo
-Role: Contributed to core functionality, text processing, and AI integration
+- **Language:** Python
+- **Web Framework:** Streamlit
+- **PDF Processing:** PyMuPDF (`fitz`)
+- **AI Integration:** Google Gemini API
+- **Testing:** `pytest`
 
-⚠️ Current Status
+## How It Works
 
-Prototype developed successfully
-Facing deployment challenges
-Further improvements and optimization in progress
+1. **Upload:** Select a PDF file using the Streamlit interface.
+2. **Extract:** PyMuPDF parses the document and extracts the text content.
+3. **Cache Check:** Streamlit session state and caching verify whether the document has already been processed.
+4. **Summarize:** Uncached text is sent to the Google Gemini API.
+5. **Display:** The application presents a simplified summary alongside structured key points.
 
-🔮 Future Improvements
+## Project Structure
 
-Improve deployment stability
-Enhance summarization accuracy
-Support larger and more complex documents
-
-👩‍💻 Author
-M. Sai Sathvika
+```text
+AI-Document-Simplifier/
+├── .devcontainer/        # Dev container configuration
+├── .streamlit/           # Streamlit app and theme configuration
+├── app.py                # Main Streamlit application
+├── config.py             # Centralized config and API key handling
+├── ui_option1_glass.py   # Custom glassmorphism UI theme
+├── test_app.py           # Test suite
+├── requirements.txt      # Project dependencies
+├── QUICK_START.md        # Quick setup guide
+├── DEPLOYMENT.md         # Deployment instructions
+└── CHANGELOG.md          # Release and change history
